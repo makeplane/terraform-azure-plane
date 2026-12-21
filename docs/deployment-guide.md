@@ -1,6 +1,6 @@
 # Deploying Plane on Azure
 
-> Needs `plane-enterprise` chart 3.14.0 or later and a Plane release with Azure Blob support (see "Version requirements" in the
+> Needs `plane-enterprise` chart 4.1.0 or later and a Plane release with Azure Blob support (see "Version requirements" in the
 > [README](../README.md#version-requirements)).
 
 This guide takes you from an Azure subscription to a running Plane Commercial installation, using the

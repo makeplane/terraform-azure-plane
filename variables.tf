@@ -37,7 +37,7 @@ variable "deployment_mode" {
 variable "plane_version" {
   description = "Plane release to install (chart planeVersion). Must include Plane's Azure Blob storage backend (see README, \"Version requirements\"). Release tags are checked against the minimum versions; other tags aren't checked. Plane AI (enable_components.pi) needs a release whose Plane AI supports Azure Blob; the module checks it."
   type        = string
-  default     = "v4.0.1"
+  default     = "v4.2.0"
   nullable    = false
 
   # Both minimums compare releases (vX.Y.Z) as one number; other tags aren't checked.
@@ -61,9 +61,9 @@ variable "plane_version" {
 }
 
 variable "chart_version" {
-  description = "plane-enterprise Helm chart version. Needs plane-enterprise chart 3.14.0 or later: the bundled-RabbitMQ external secret and the Azure Blob storage values."
+  description = "plane-enterprise Helm chart version. Needs plane-enterprise chart 4.1.0 or later: the bundled-RabbitMQ external secret and the Azure Blob storage values."
   type        = string
-  default     = "3.14.0"
+  default     = "4.1.0"
   nullable    = false
 }
 

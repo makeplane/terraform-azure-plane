@@ -7,7 +7,7 @@ locals {
   service_account = "${local.release}-srv-account"
   cluster_domain  = "cluster.local"
 
-  # AZURE BLOB STORAGE: Azure Blob chart values (chart 3.14.0 or later).
+  # AZURE BLOB STORAGE: Azure Blob chart values (chart 4.1.0 or later).
   # tests/plane.tftest.hcl pins them; update both together.
   blob_env = {
     storage_provider             = "AZURE"
@@ -236,11 +236,11 @@ locals {
     postgres = { local_setup = false }
     redis    = { local_setup = false }
     minio    = local.blob_minio
-    # The broker and the apps share one Secret (external_secrets.rabbitmq, chart 3.14.0+).
+    # The broker and the apps share one Secret (external_secrets.rabbitmq, chart 4.1.0+).
     rabbitmq = { local_setup = true, volumeSize = "${var.rabbitmq.volume_size_gb}Gi" }
     opensearch = merge(
       { local_setup = var.opensearch.enabled, volumeSize = "${var.opensearch.volume_size_gb}Gi" },
-      # A chart default (a 768 MB heap) can't hold pi's vectors. Chart 3.14.0+.
+      # A chart default (a 768 MB heap) can't hold pi's vectors. Chart 4.1.0+.
       var.enable_components.pi ? { javaOpts = "-Xms1536m -Xmx1536m", memoryLimit = "3Gi" } : {},
     )
   }

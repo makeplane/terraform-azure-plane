@@ -5,7 +5,7 @@
 First release candidate.
 
 ### Requirements
-- plane-enterprise chart 3.14.0 or later.
+- plane-enterprise chart 4.1.0 or later. The defaults are chart 4.1.0 and Plane v4.2.0.
 - Azure Blob storage needs a Plane release with Azure Blob support, and Plane AI (`enable_components.pi`) a release
   whose Plane AI supports it. This version of the module refuses every plan until that release is out.
 

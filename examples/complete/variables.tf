@@ -29,7 +29,7 @@ variable "plane_version" {
 }
 
 variable "chart_version" {
-  description = "plane-enterprise Helm chart version. Needs plane-enterprise chart 3.14.0 or later: the bundled-RabbitMQ external secret and the Azure Blob storage values."
+  description = "plane-enterprise Helm chart version. Needs plane-enterprise chart 4.1.0 or later: the bundled-RabbitMQ external secret and the Azure Blob storage values."
   type        = string
   default     = null
 }
