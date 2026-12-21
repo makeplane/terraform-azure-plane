@@ -440,7 +440,7 @@ run "reject_pi_below_plane_version_floor" {
   command = plan
   variables {
     enable_components = { pi = true }
-    plane_version     = "v4.0.1"
+    plane_version     = "v4.2.0"
     pi                = { api_keys = { chat_key_secret_id = var.openai_key, embedding_key_secret_id = var.cohere_key } }
   }
   expect_failures = [var.plane_version]

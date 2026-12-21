@@ -72,6 +72,9 @@ module "plane" {
 Release candidates are used only with an exact `version` (e.g. `version = "0.1.0-rc.1"`). Without the Registry:
 `source = "git::https://github.com/makeplane/terraform-azure-plane.git?ref=v0.1.0-rc.1"`.
 
+The defaults are plane-enterprise chart 4.1.0 and Plane v4.2.0. Plans are refused until a Plane release with Azure
+Blob support is out: see [Version requirements](#version-requirements).
+
 A full example is in [`examples/complete`](examples/complete) (it also sets the Key Vault `features` for a clean
 destroy). For a step-by-step installation, see the [deployment guide](docs/deployment-guide.md).
 

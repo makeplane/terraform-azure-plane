@@ -109,7 +109,7 @@ run "reject_release_below_blob_floor" {
 run "reject_suffixed_release_below_blob_floor" {
   command = plan
   variables {
-    plane_version = "v4.0.1-rc.1"
+    plane_version = "v4.2.0-rc.1"
   }
   expect_failures = [var.plane_version]
 }
