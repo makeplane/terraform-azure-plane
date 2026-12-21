@@ -496,3 +496,7 @@ These apply to Plane 4.x. They are Plane issues, not module issues: use these wo
 | tenant\_id | Entra ID tenant. |
 | vnet\_id | VNet ID. |
 <!-- END_TF_DOCS -->
+
+## License
+
+GNU Affero General Public License v3.0, the same licence as Plane. See [LICENSE](LICENSE).
