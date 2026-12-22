@@ -367,10 +367,10 @@ password, including setting it back.
 
 ## Known Plane issues
 
-These apply to Plane 4.x. They are Plane issues, not module issues.
+They apply to Plane 4.x releases.
 
-- **Plane AI chat fails after the first sign-up.** pi-api's log shows `Failed to retrieve OAuth credentials`. Cause: the
-  first admin sign-up (god-mode) doesn't create Plane's marketplace apps. Create them, then restart Plane AI:
+- **Plane AI chat fails after the first sign-up.** pi-api's log shows `Failed to retrieve OAuth credentials`. Run
+  this once:
   ```bash
   kubectl -n plane exec deploy/plane-api-wl -- python manage.py reset_marketplace_app_secrets
   kubectl -n plane rollout restart deploy/plane-pi-api-wl deploy/plane-pi-worker-wl
