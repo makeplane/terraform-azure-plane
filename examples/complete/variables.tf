@@ -107,7 +107,7 @@ variable "ingress" {
     yours in both paths (see the dns_records output). Path A only: allowed_cidrs (who can reach Plane), scheme
     (internet-facing: a static public IP; internal: a fixed private IP in the AKS subnet; set at install, as changing it
     in place removes or adds the public IP while Traefik's load balancer still uses it: to switch, apply with
-    mode = "none" first, see the README) and tls_certificate_secret_id (the versionless resource ID of a Key Vault certificate in this subscription, PEM or PFX, full chain:
+    mode = "none" first, see docs/deployment-guide.md) and tls_certificate_secret_id (the versionless resource ID of a Key Vault certificate in this subscription, PEM or PFX, full chain:
     /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault>/certificates/<name>).
   EOT
   type = object({
@@ -249,7 +249,7 @@ variable "redis" {
 }
 
 variable "rabbitmq" {
-  description = "RabbitMQ. Azure has no managed AMQP 0-9-1 service, so it runs in the cluster from the chart (one node, a Premium ZRS disk of volume_size_gb), with its credentials from Key Vault. Set volume_size_gb before the first install: Kubernetes can't change it afterwards (to grow the disk, see the README)."
+  description = "RabbitMQ. Azure has no managed AMQP 0-9-1 service, so it runs in the cluster from the chart (one node, a Premium ZRS disk of volume_size_gb), with its credentials from Key Vault. Set volume_size_gb before the first install: Kubernetes can't change it afterwards (to grow the disk, see docs/deployment-guide.md)."
   type = object({
     volume_size_gb = optional(number, 10)
   })
@@ -260,7 +260,7 @@ variable "opensearch" {
   description = <<-EOT
     OpenSearch for Plane's search, on by default. Azure has no managed OpenSearch, so it runs in the cluster
     from the chart (one node, a Premium ZRS disk of volume_size_gb), with its password from Key Vault. Set
-    volume_size_gb before the first install: Kubernetes can't change it afterwards (to grow the disk, see the README).
+    volume_size_gb before the first install: Kubernetes can't change it afterwards (to grow the disk, see docs/deployment-guide.md).
     The chart's Job creates the search indexes after every install and upgrade. enabled = false: Plane runs with search
     indexing off.
   EOT

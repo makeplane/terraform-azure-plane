@@ -30,7 +30,7 @@ provider "helm" {
 }
 
 module "plane" {
-  # Outside this repository: source = "makeplane/plane/azure", version = "~> 0.1"
+  # Outside this repository: source = "makeplane/plane/azure", version = "1.0.0-rc.1"
   source = "../../"
 
   name                            = var.name

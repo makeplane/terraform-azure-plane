@@ -126,7 +126,8 @@ Pick one path before you configure.
 
 **About A.1:** Let's Encrypt checks domain ownership over HTTP, so Plane must be reachable from the whole internet on
 port 80. The certificate is issued once your DNS record points at the load balancer, and it renews automatically. If you
-need to restrict who can reach Plane, choose A.2 or B.
+need to restrict who can reach Plane, choose A.2 or B. While testing, use the Let's Encrypt staging server
+(`acme_server`).
 
 **Email certificate (any path):** the email service uses a certificate for encrypted mail. If you don't provide one, it
 generates a self-signed certificate. That's fine for receiving mail from other mail servers. To use a trusted one, import
@@ -192,11 +193,14 @@ az login
 az account set --subscription <subscription-id>
 git clone https://github.com/makeplane/terraform-azure-plane.git
 cd terraform-azure-plane
-git checkout <release-tag>   # for example v0.1.0
+git checkout <release-tag>   # for example v1.0.0-rc.1
 cd examples/complete
 cp backend.hcl.example backend.hcl
 cp terraform.tfvars.example terraform.tfvars
 ```
+
+To call the module from your own configuration instead, use `source = "makeplane/plane/azure"` with a `version`, or
+`source = "git::https://github.com/makeplane/terraform-azure-plane.git?ref=<release-tag>"`.
 
 `terraform.tfvars` is the only file you edit. `terraform.tfvars.example` lists every setting with its default. Set the
 required values and the block for your path:
@@ -254,8 +258,7 @@ picks the default: `openai` (the default), `anthropic`, `xai`, `baseten` or `met
 OpenAI-compatible API (Plane AI's custom LLM), and only that model, such as an Azure OpenAI deployment. `custom` requires
 an OpenAI-compatible API: the OpenAI Chat Completions API at `chat_base_url` (for example `https://host/v1`, serving
 `/chat/completions`) with a bearer key. Azure OpenAI works through its `/openai/v1` endpoint; other APIs, such as
-Anthropic's native API, don't: use a vendor value or a gateway such as LiteLLM. The module README's Plane AI section
-compares them.
+Anthropic's native API, don't: use a vendor value or a gateway such as LiteLLM. [Plane AI](plane-ai.md) compares them.
 
 **1. Store the provider keys** in **one Key Vault of yours**, as plain-text secrets holding only the key, or as one JSON
 secret holding both (each field named in `chat_key_json_field` and `embedding_key_json_field`): in this
@@ -304,7 +307,7 @@ pi = {
 ```
 
 `chat_model_name` (shown in Plane AI) and `chat_max_tokens` (the model's context window, default 128000) are optional,
-and only for `custom`. For another Cohere embedding model, set `embedding_model` (the module README lists them).
+and only for `custom`. For another Cohere embedding model, set `embedding_model` ([Plane AI](plane-ai.md) lists them).
 
 **Choose the embedding model before the first install**, even if you turn Plane AI on later. Plane's search indexes
 take its vector dimension at the first install, whether Plane AI is on or not; without a `pi` setting that is Cohere
@@ -402,7 +405,7 @@ from Key Vault.
      --set ingress.enabled=true,ingress.controller=traefik \
      --show-only templates/ingress-traefik.yaml --show-only templates/traefik-middleware.yaml > plane-routes.yaml
    ```
-   The routes use Traefik's `websecure` entry point.
+   The routes use Traefik's `websecure` entry point unless you set `ingress.traefik.entryPoints`.
 
    **NGINX:**
    ```bash
@@ -418,6 +421,9 @@ from Key Vault.
    your upload limit, and, with Plane AI, the `/pi/` routes. We haven't tested Application Gateway for Containers with
    Azure CNI Overlay, so check Microsoft's documentation. Plane trusts the pod range (`192.168.0.0/16`) as its proxy: with
    a controller outside the cluster, Plane may not see clients' real IPs.
+
+   Your ingress should drop the client-sent `CF-Connecting-IP`, `True-Client-IP` and `X-Real-IP` headers and must not
+   pass a client-sent `X-Forwarded-For` through (the api takes its leftmost entry), as path A's Traefik does.
 4. **Apply the routes:**
    ```bash
    kubectl -n plane apply -f plane-routes.yaml
@@ -448,8 +454,8 @@ someone else access, add their object ID to `cluster_admin_object_ids`.
 | Kubernetes upgrades | AKS applies patch versions and node images automatically; the module sets no maintenance window. For a new minor version, check `az aks get-versions --location <region>`, raise `kubernetes_version` one minor at a time, then plan and apply. Plane's api, worker, web and live run two replicas and stay up; RabbitMQ and OpenSearch restart briefly when their node is replaced. |
 | Renew your certificate (A.2, email) | Import a new version under the same name: `az keyvault certificate import --vault-name <vault> --name plane-web --file fullchain-and-key.pem`. Plane picks it up within an hour. Path A.1 renews automatically. |
 | Secrets | The module's vault holds `plane-db`, `plane-redis`, `plane-rabbitmq`, `plane-opensearch` and `plane-app-keys` (`terraform output key_vault_uri`). |
-| Rotate the database password | Bump `postgres.password_version` and apply; Plane has a short, planned interruption while its pods pick up the new password. There is no automatic rotation. See the module README ("Rotating the database password"). |
-| Rotate the RabbitMQ or OpenSearch password | They're generated once and Terraform never changes them, because the servers read them only at first boot. To rotate one, follow the steps in the module README ("Things to know"). |
+| Rotate the database password | Bump `postgres.password_version` and apply; Plane has a short, planned interruption while its pods pick up the new password. There is no automatic rotation. See [Operations](operations.md#rotating-the-database-password). |
+| Rotate the RabbitMQ or OpenSearch password | They're generated once and Terraform never changes them, because the servers read them only at first boot. To rotate one, follow the steps in [Operations](operations.md#rotating-the-rabbitmq-or-opensearch-password). |
 | Rotate AI provider keys | Add a new version of the key's secret (`az keyvault secret set --vault-name <vault> --name plane-openai-key --value "<new-key>"`; for a JSON secret, set the whole JSON again). Plane picks it up within an hour and restarts the Plane AI services. Plane AI keeps the embedding key in the OpenSearch connector it created, so a new embedding key also needs that connector updated. |
 
 **Never change** `name` or `domain` after installation, and never delete or change the `plane-app-keys` secret: Plane
