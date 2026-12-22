@@ -10,7 +10,7 @@ an AKS cluster, managed data services, Blob Storage and Plane itself (the `plane
 - `plane-enterprise` chart 4.1.0 or later (the `chart_version` default): it renders the Azure Blob storage values and
   lets the bundled RabbitMQ read its credentials from Key Vault.
 - Azure Blob support in Plane. Plane v4.2.1 and earlier don't have it, so this version of the module refuses every plan
-  with a Plane release tag; see the [CHANGELOG](CHANGELOG.md).
+  with a Plane release tag.
 - For Plane AI (`enable_components.pi`), Azure Blob support in Plane AI, checked at plan in the same way.
 
 ## What it creates
