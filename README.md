@@ -365,31 +365,6 @@ password, including setting it back.
 - **Pod and Service ranges** are fixed (`192.168.0.0/16`, `172.16.0.0/16`): `vnet_cidr` and peered networks must not
   overlap them.
 
-## Known Plane issues
-
-They apply to Plane 4.x releases.
-
-- **Plane AI chat fails after the first sign-up.** pi-api's log shows `Failed to retrieve OAuth credentials`. Run
-  this once:
-  ```bash
-  kubectl -n plane exec deploy/plane-api-wl -- python manage.py reset_marketplace_app_secrets
-  kubectl -n plane rollout restart deploy/plane-pi-api-wl deploy/plane-pi-worker-wl
-  ```
-- **Semantic search fails on a new install.** pi-api logs `[neural] unknown token [VALUE_NULL] after [model_id]`.
-  Cause: pi-api can start before its migrate job creates the embedding model, and keeps "no model" until it restarts.
-  Once the `plane-pi-api-migrate-<timestamp>` job has completed, restart pi-api and pi-worker (the `rollout restart`
-  above).
-- **Workspace data isn't searchable by meaning until 03:00 UTC on a new install.** Cause: the module turns on Plane
-  AI's indexing, but a workspace's first full feed runs once a day. To feed now, see what would run, then run it:
-  ```bash
-  kubectl -n plane exec deploy/plane-pi-api-wl -- python -m pier.cli opensearch vectorize --stuck --dry-run
-  kubectl -n plane exec deploy/plane-pi-api-wl -- python -m pier.cli opensearch vectorize --stuck --yes
-  ```
-  Never name workspaces: `--stuck` picks every workspace that needs a feed.
-- **A changed upload limit shows in the web app only after up to 2 hours.** This is `env.doc_upload_size_limit`, set
-  through `plane_values`. Cause: the api caches the instance settings the web app reads. The api already applies the
-  new limit; the web app catches up on its own.
-
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
