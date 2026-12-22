@@ -35,7 +35,7 @@ variable "deployment_mode" {
 }
 
 variable "plane_version" {
-  description = "Plane release to install (chart planeVersion). Must include Plane's Azure Blob storage backend (see README, \"Version requirements\"). Release tags are checked against the minimum versions; other tags aren't checked. Plane AI (enable_components.pi) needs a release whose Plane AI supports Azure Blob; the module checks it."
+  description = "Plane release to install (chart planeVersion). Must include Plane's Azure Blob storage backend (see README, \"Version requirements\"). Release tags are checked against the minimum versions; other tags aren't checked. Plane AI (enable_components.pi) also needs Azure Blob support in Plane AI; the module checks it."
   type        = string
   default     = "v4.2.0"
   nullable    = false
@@ -47,7 +47,7 @@ variable "plane_version" {
       sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", local.blob_min_plane_version) : tonumber(n) * pow(1000, 2 - i)]),
       true
     )
-    error_message = "plane_version ${var.plane_version} has no Azure Blob storage backend: set ${local.blob_min_plane_version} or later (the first Plane release with Azure Blob storage; see README, \"Version requirements\"), or a build tag that includes it."
+    error_message = "plane_version ${var.plane_version} has no Azure Blob storage backend, which this module needs (see README, \"Version requirements\")."
   }
 
   validation {
@@ -56,7 +56,7 @@ variable "plane_version" {
       sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", local.pi_min_plane_version) : tonumber(n) * pow(1000, 2 - i)]),
       true
     )
-    error_message = "enable_components.pi needs plane_version ${local.pi_min_plane_version} or later (the first Plane release whose Plane AI supports Azure Blob storage)."
+    error_message = "Plane AI (enable_components.pi) isn't available with plane_version ${var.plane_version}: its Plane AI has no Azure Blob storage support (see README, \"Version requirements\")."
   }
 }
 

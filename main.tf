@@ -32,7 +32,7 @@ locals {
   # Near the end of the AKS subnet (nodes fill from the start), so it's known before the apply.
   internal_ingress_ip = cidrhost(local.aks_subnet_cidr, -10)
 
-  # Minimum Plane versions; set when the Plane release with Azure Blob support is out.
+  # Above every Plane release: refuses release tags, since Plane v4.2.1 and earlier have no Azure Blob support.
   blob_min_plane_version = "v99.0.0"
   pi_min_plane_version   = "v99.0.0"
 

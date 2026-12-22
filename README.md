@@ -3,17 +3,15 @@
 Terraform module that deploys [Plane](https://plane.so) Commercial on Azure with one `terraform apply`: the network,
 an AKS cluster, managed data services, Blob Storage and Plane itself (the `plane-enterprise` Helm chart).
 
-> **Status:** release candidate (`0.1.0-rc.1`). It will be published on the Terraform Registry as `makeplane/plane/azure`;
-> until then, use the git source below. Issues and pull requests: this repository.
+> **Status:** release candidate (`0.1.0-rc.1`). Issues and pull requests: this repository.
 
 ## Version requirements
 
 - `plane-enterprise` chart 4.1.0 or later (the `chart_version` default): it renders the Azure Blob storage values and
   lets the bundled RabbitMQ read its credentials from Key Vault.
-- Azure Blob storage needs a Plane release with Azure Blob support. This version of the module refuses every plan until
-  that release is out; see the [CHANGELOG](CHANGELOG.md).
-- Plane AI (`enable_components.pi`) needs a Plane release whose Plane AI supports Azure Blob storage, checked at plan in
-  the same way.
+- Azure Blob support in Plane. Plane v4.2.1 and earlier don't have it, so this version of the module refuses every plan
+  with a Plane release tag; see the [CHANGELOG](CHANGELOG.md).
+- For Plane AI (`enable_components.pi`), Azure Blob support in Plane AI, checked at plan in the same way.
 
 ## What it creates
 
@@ -72,8 +70,8 @@ module "plane" {
 Release candidates are used only with an exact `version` (e.g. `version = "0.1.0-rc.1"`). Without the Registry:
 `source = "git::https://github.com/makeplane/terraform-azure-plane.git?ref=v0.1.0-rc.1"`.
 
-The defaults are plane-enterprise chart 4.1.0 and Plane v4.2.0. Plans are refused until a Plane release with Azure
-Blob support is out: see [Version requirements](#version-requirements).
+The defaults are plane-enterprise chart 4.1.0 and Plane v4.2.0. Plans with a Plane release
+tag are refused: see [Version requirements](#version-requirements).
 
 A full example is in [`examples/complete`](examples/complete) (it also sets the Key Vault `features` for a clean
 destroy). For a step-by-step installation, see the [deployment guide](docs/deployment-guide.md).
@@ -173,7 +171,7 @@ environment, which the module sets; there is nothing to configure in the admin U
 - **`opensearch.enabled`** (the default): at its first start, Plane AI creates the embedding model in the in-cluster
   OpenSearch (an ML connector to the provider), its pipelines and its indexes. With pi on, the module gives OpenSearch
   a 1.5 GB heap in a 3 GiB memory limit.
-- **`plane_version`**: a Plane release whose Plane AI supports Azure Blob storage (see [Version requirements](#version-requirements)).
+- **`plane_version`**: Azure Blob support in Plane AI (see [Version requirements](#version-requirements)).
   The module refuses older versions.
 - **A chat key and a Cohere key.** Both are required: the module refuses Plane AI without them. Embeddings run on
   Cohere (`pi.api_keys.embedding_model`, default `cohere/embed-v4.0`; or another model below). Chat runs on the
@@ -369,7 +367,7 @@ password, including setting it back.
 
 ## Known Plane issues
 
-These apply to Plane 4.x. They are Plane issues, not module issues: use these workarounds until they're fixed in Plane.
+These apply to Plane 4.x. They are Plane issues, not module issues.
 
 - **Plane AI chat fails after the first sign-up.** pi-api's log shows `Failed to retrieve OAuth credentials`. Cause: the
   first admin sign-up (god-mode) doesn't create Plane's marketplace apps. Create them, then restart Plane AI:
@@ -455,7 +453,7 @@ These apply to Plane 4.x. They are Plane issues, not module issues: use these wo
 | persistent\_volume\_sku | Azure disk SKU for the in-cluster RabbitMQ and OpenSearch volumes. Premium\_ZRS lets their pods move to another zone. Set at install: changing it later needs the StatefulSets recreated. | `string` | `"Premium_ZRS"` | no |
 | pi | Plane AI's models, used when enable\_components.pi = true (needs OpenSearch). The module sets up semantic search<br/>(pi creates the embedding model in OpenSearch at startup) and a chat model. Chat (api\_keys.chat\_provider): a vendor<br/>key, "openai" (default), "anthropic", "xai", "baseten" or "meta", which gives Plane AI that vendor's models (it picks<br/>the default); or "custom": your own model on any OpenAI-compatible API (pi's custom LLM), and only that model.<br/>"custom" requires the OpenAI Chat Completions API at api\_keys.chat\_base\_url (e.g. https://host/v1 serving<br/>/chat/completions, bearer key), such as Azure OpenAI's /openai/v1 endpoint, vLLM or LiteLLM; other APIs (such as<br/>Anthropic's native API) don't work. With "custom": chat\_base\_url and chat\_model (required), chat\_model\_name<br/>(default chat\_model) and chat\_max\_tokens (default 128000); set them only with "custom". Embeddings on Cohere<br/>(api\_keys.embedding\_model, cohere/embed-v4.0; or cohere/embed-english-v3.0, cohere/embed-english-v2.0). Both keys are required: each a Key Vault secret you create<br/>before the apply, given by its versionless resource ID, both in one RBAC vault in this subscription; plain text, or<br/>JSON with *\_key\_json\_field naming the field (one JSON secret can hold both). The search indexes take the embedding<br/>model's dimension even with pi off, so choose the model before the first install, even if pi is enabled later:<br/>changing it later needs the search indexes recreated. | <pre>object({<br/>    api_keys = optional(object({<br/>      chat_provider       = optional(string, "openai")<br/>      chat_key_secret_id  = optional(string)<br/>      chat_key_json_field = optional(string)<br/>      # chat_provider = "custom" only.<br/>      chat_base_url            = optional(string)<br/>      chat_model               = optional(string)<br/>      chat_model_name          = optional(string)<br/>      chat_max_tokens          = optional(number)<br/>      embedding_model          = optional(string, "cohere/embed-v4.0")<br/>      embedding_key_secret_id  = optional(string)<br/>      embedding_key_json_field = optional(string)<br/>    }), {})<br/>  })</pre> | `{}` | no |
 | plane\_values | Extra plane-enterprise chart values (YAML string), merged last. Never put secrets here: they end up in Terraform state and the Helm release. | `string` | `""` | no |
-| plane\_version | Plane release to install (chart planeVersion). Must include Plane's Azure Blob storage backend (see README, "Version requirements"). Release tags are checked against the minimum versions; other tags aren't checked. Plane AI (enable\_components.pi) needs a release whose Plane AI supports Azure Blob; the module checks it. | `string` | `"v4.2.0"` | no |
+| plane\_version | Plane release to install (chart planeVersion). Must include Plane's Azure Blob storage backend (see README, "Version requirements"). Release tags are checked against the minimum versions; other tags aren't checked. Plane AI (enable\_components.pi) also needs Azure Blob support in Plane AI; the module checks it. | `string` | `"v4.2.0"` | no |
 | postgres | Azure Database for PostgreSQL Flexible Server: VNet-integrated (no public access), TLS required, zone-redundant HA,<br/>databases plane and plane\_pi. deletion\_protection puts a CanNotDelete lock on the server: set it to false and apply<br/>before a destroy. password\_version (default 1): Bump to rotate the database password on the next apply: Plane has a<br/>short, planned interruption while its pods pick up the new password. There is no automatic rotation. | <pre>object({<br/>    engine_version               = optional(string, "15")<br/>    sku_name                     = optional(string, "GP_Standard_D2ds_v5")<br/>    storage_mb                   = optional(number, 131072)<br/>    high_availability_mode       = optional(string, "ZoneRedundant")<br/>    backup_retention_days        = optional(number, 14)<br/>    geo_redundant_backup_enabled = optional(bool, false)<br/>    deletion_protection          = optional(bool, true)<br/>    password_version             = optional(number, 1)<br/>  })</pre> | `{}` | no |
 | rabbitmq | RabbitMQ. Azure has no managed AMQP 0-9-1 service, so it runs in the cluster from the chart (one node, a Premium ZRS disk of volume\_size\_gb), with its credentials from Key Vault. Set volume\_size\_gb before the first install: Kubernetes can't change it afterwards (to grow the disk, see the README). | <pre>object({<br/>    volume_size_gb = optional(number, 10)<br/>  })</pre> | `{}` | no |
 | redis | Azure Managed Redis: private endpoint only, TLS (port 10000), access-key auth (Plane's clients send a password only).<br/>persistence (default true) saves an RDB snapshot every 12 hours, the longest frequency Azure offers, and needs<br/>high\_availability\_enabled. Azure restores it to the same cache by itself after a failure: it isn't a backup you can<br/>download or import. | <pre>object({<br/>    sku_name                  = optional(string, "Balanced_B3")<br/>    high_availability_enabled = optional(bool, true)<br/>    clustering_policy         = optional(string, "NoCluster")<br/>    persistence               = optional(bool, true)<br/>  })</pre> | `{}` | no |

@@ -6,8 +6,8 @@ First release candidate.
 
 ### Requirements
 - plane-enterprise chart 4.1.0 or later. The defaults are chart 4.1.0 and Plane v4.2.0.
-- Azure Blob storage needs a Plane release with Azure Blob support, and Plane AI (`enable_components.pi`) a release
-  whose Plane AI supports it. This version of the module refuses every plan until that release is out.
+- The module needs Azure Blob support in Plane, and in Plane AI for `enable_components.pi`. Plane v4.2.1 and earlier
+  don't have it, so this version of the module refuses every plan with a Plane release tag.
 
 ### Features
 - `deployment_mode = "aks"`: a resource group (or an existing empty one), a VNet with NAT gateway egress, and AKS with

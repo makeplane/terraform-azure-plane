@@ -152,7 +152,7 @@ location = "eastus2"
 #   }
 # }
 
-# plane_version    = "v4.2.0" # needs a Plane release with Azure Blob support (see the module README, "Requirements")
+# plane_version    = "v4.2.0" # must have Azure Blob support (see the module README, "Version requirements")
 # chart_version    = "4.1.0" # needs plane-enterprise chart 4.1.0 or later
 # chart_repository = "https://helm.plane.so/"
 # chart_name       = "plane-enterprise"
