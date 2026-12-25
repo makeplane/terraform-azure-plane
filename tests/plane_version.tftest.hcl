@@ -1,4 +1,4 @@
-# plane_version floors: the Azure Blob storage backend (always) and Plane AI (with enable_components.pi).
+# plane_version floor: the first Plane release with Azure Blob support, in Plane and in Plane AI.
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {
     defaults = {
@@ -93,15 +93,17 @@ variables {
   cohere_key = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/keys-rg/providers/Microsoft.KeyVault/vaults/plane-keys-kv/secrets/plane-cohere-key"
 }
 
-run "reject_default_plane_version" {
-  command         = plan
-  expect_failures = [var.plane_version]
+run "accept_default_plane_version" {
+  assert {
+    condition     = yamldecode(output.plane_helm_values).planeVersion == "v4.3.0"
+    error_message = "The default plane_version must pass its own floor and reach the chart."
+  }
 }
 
 run "reject_release_below_blob_floor" {
   command = plan
   variables {
-    plane_version = "v4.2.0"
+    plane_version = "v4.2.1"
   }
   expect_failures = [var.plane_version]
 }
@@ -109,12 +111,12 @@ run "reject_release_below_blob_floor" {
 run "reject_suffixed_release_below_blob_floor" {
   command = plan
   variables {
-    plane_version = "v4.2.0-rc.1"
+    plane_version = "v4.2.1-rc4"
   }
   expect_failures = [var.plane_version]
 }
 
-# Non-release tags aren't checked by either minimum version (the same rule as pi's).
+# Non-release tags aren't checked by the minimum version.
 run "branch_build_tag_not_checked" {
   variables {
     plane_version = "feat-example-build"
@@ -136,17 +138,17 @@ run "branch_build_tag_with_pi" {
 
 run "accept_release_at_blob_floor" {
   variables {
-    plane_version = "v99.0.0"
+    plane_version = "v4.3.0"
   }
 
   assert {
-    condition     = yamldecode(output.plane_helm_values).planeVersion == "v99.0.0" && yamldecode(output.plane_helm_values).env.storage_provider == "AZURE"
+    condition     = yamldecode(output.plane_helm_values).planeVersion == "v4.3.0" && yamldecode(output.plane_helm_values).env.storage_provider == "AZURE"
     error_message = "A release at the floor must be accepted with Azure Blob storage."
   }
 }
 
 run "accept_release_above_blob_floor" {
   variables {
-    plane_version = "v99.1.0"
+    plane_version = "v4.4.0"
   }
 }

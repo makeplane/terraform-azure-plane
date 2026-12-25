@@ -88,7 +88,7 @@ variables {
   domain   = "plane.example.com"
   location = "eastus2"
   # At the Azure Blob minimum version; tests/plane_version.tftest.hcl covers the check itself.
-  plane_version = "v99.0.0"
+  plane_version = "v4.3.0"
 
   kv = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/certs-rg/providers/Microsoft.KeyVault/vaults/customer-kv"
 }

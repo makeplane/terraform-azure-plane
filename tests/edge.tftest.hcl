@@ -86,7 +86,7 @@ variables {
   domain   = "plane.example.com"
   location = "eastus2"
   # At the Azure Blob minimum version; tests/plane_version.tftest.hcl covers the check itself.
-  plane_version = "v99.0.0"
+  plane_version = "v4.3.0"
 }
 
 run "path_b_default" {

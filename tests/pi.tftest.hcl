@@ -1,4 +1,4 @@
-# Plane AI: the keys from a customer Key Vault, OpenSearch sizing, the embedding dimension and the version floor.
+# Plane AI: the keys from a customer Key Vault, OpenSearch sizing, and the embedding dimension.
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {
     defaults = {
@@ -87,7 +87,7 @@ variables {
   domain   = "plane.example.com"
   location = "eastus2"
   # At the Azure Blob minimum version; tests/plane_version.tftest.hcl covers the check itself.
-  plane_version = "v99.0.0"
+  plane_version = "v4.3.0"
 
   kv         = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/keys-rg/providers/Microsoft.KeyVault/vaults/customer-kv"
   openai_key = "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/keys-rg/providers/Microsoft.KeyVault/vaults/customer-kv/secrets/plane-openai-key"
@@ -143,7 +143,7 @@ run "embedding_dimension_follows_model_pi_off" {
 run "pi_on_azure_blob" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_key_secret_id = var.openai_key, embedding_key_secret_id = var.cohere_key } }
   }
 
@@ -208,7 +208,7 @@ run "pi_on_azure_blob" {
 run "pi_keys_and_certificates_share_a_vault_store" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_key_secret_id = var.openai_key, embedding_key_secret_id = var.cohere_key } }
     ingress           = { mode = "automated", tls_certificate_secret_id = "${var.kv}/certificates/plane-web" }
     email             = { enabled = false }
@@ -227,7 +227,7 @@ run "pi_keys_and_certificates_share_a_vault_store" {
 run "pi_vendor_anthropic" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_provider = "anthropic", chat_key_secret_id = var.claude_key, embedding_key_secret_id = var.cohere_key } }
   }
 
@@ -249,7 +249,7 @@ run "pi_vendor_anthropic" {
 run "pi_vendor_xai" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_provider = "xai", chat_key_secret_id = var.chat_key, embedding_key_secret_id = var.cohere_key } }
   }
 
@@ -271,7 +271,7 @@ run "pi_vendor_xai" {
 run "pi_vendor_baseten" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_provider = "baseten", chat_key_secret_id = var.chat_key, embedding_key_secret_id = var.cohere_key } }
   }
 
@@ -293,7 +293,7 @@ run "pi_vendor_baseten" {
 run "pi_vendor_meta" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_provider = "meta", chat_key_secret_id = var.chat_key, embedding_key_secret_id = var.cohere_key } }
   }
 
@@ -315,7 +315,7 @@ run "pi_vendor_meta" {
 run "pi_custom_json_fields" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi = {
       api_keys = {
         chat_provider            = "custom"
@@ -367,7 +367,7 @@ run "pi_custom_json_fields" {
 run "pi_custom_defaults" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi = {
       api_keys = {
         chat_provider      = "custom", chat_base_url = "http://vllm.internal:8000/v1", chat_model = "openai/gpt-oss-120b"
@@ -397,7 +397,7 @@ run "pi_custom_defaults" {
 run "pi_embedding_dimension_follows_model" {
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi = {
       api_keys = { chat_key_secret_id = var.openai_key, embedding_model = "cohere/embed-english-v2.0", embedding_key_secret_id = var.cohere_key }
     }
@@ -419,7 +419,7 @@ run "reject_pi_without_opensearch" {
   command = plan
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_key_secret_id = var.openai_key, embedding_key_secret_id = var.cohere_key } }
     opensearch        = { enabled = false }
   }
@@ -430,20 +430,10 @@ run "reject_pi_without_keys" {
   command = plan
   variables {
     enable_components = { pi = true }
-    plane_version     = "v99.0.0"
+    plane_version     = "v4.3.0"
     pi                = { api_keys = { chat_key_secret_id = var.openai_key } }
   }
   expect_failures = [var.pi]
-}
-
-run "reject_pi_below_plane_version_floor" {
-  command = plan
-  variables {
-    enable_components = { pi = true }
-    plane_version     = "v4.2.0"
-    pi                = { api_keys = { chat_key_secret_id = var.openai_key, embedding_key_secret_id = var.cohere_key } }
-  }
-  expect_failures = [var.plane_version]
 }
 
 run "pi_on_non_release_tag" {

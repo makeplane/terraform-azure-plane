@@ -13,8 +13,7 @@ and OpenSearch in the cluster, and Plane itself.
 ## Installation
 
 You need Terraform 1.10 or later, the Azure CLI, `kubelogin`, the Owner role on the subscription (or Contributor plus
-User Access Administrator), a domain and a Plane Commercial licence key. Check the
-[version requirements](#version-requirements) first.
+User Access Administrator), a domain and a Plane Commercial licence key.
 
 ```hcl
 provider "azurerm" {
@@ -52,13 +51,8 @@ Terraform state holds generated passwords and keys, so keep it in a private, enc
 40 minutes), create the DNS records from the module's `dns_records` output, then open `https://<domain>`.
 
 The [deployment guide](https://github.com/makeplane/terraform-azure-plane/blob/main/docs/deployment-guide.md) covers
-every step.
-
-### Version requirements
-
-- The `plane-enterprise` chart 4.1.0 or later (the default).
-- A Plane release with Azure Blob support, for Plane and for Plane AI. This version of the module accepts no Plane
-  release tag: it refuses them at plan, the default `plane_version` included.
+every step. This version installs Plane v4.3.0 by default, the earliest release it supports, and needs the
+`plane-enterprise` chart 4.1.0 or later (the default).
 
 ## Documentation
 

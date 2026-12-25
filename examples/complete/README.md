@@ -4,8 +4,7 @@ An empty Azure subscription (or an empty resource group) to a running Plane on A
 place to configure it:** this example declares every module input under the same name and passes it straight through,
 and anything you don't set keeps the module's default.
 
-> Needs `plane-enterprise` chart 4.1.0 or later and a Plane release with Azure Blob support (module README,
-> "Version requirements").
+> Needs Plane v4.3.0 or later and the `plane-enterprise` chart 4.1.0 or later (both the defaults).
 
 ```bash
 az login                                       # Helm authenticates through kubelogin with this login

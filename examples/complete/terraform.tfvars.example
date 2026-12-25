@@ -119,7 +119,7 @@ location = "eastus2"
 # enable_components = {
 #   silo   = true
 #   drawio = true
-#   pi     = false # Plane AI: not available in this version of the module
+#   pi     = false # Plane AI
 # }
 
 # Plane AI (enable_components.pi = true): semantic search and chat. Chat on a vendor key (chat_provider: "openai", the
@@ -152,7 +152,7 @@ location = "eastus2"
 #   }
 # }
 
-# plane_version    = "v4.2.0" # must have Azure Blob support (see the module README, "Version requirements")
+# plane_version    = "v4.3.0" # v4.3.0 or later
 # chart_version    = "4.1.0" # needs plane-enterprise chart 4.1.0 or later
 # chart_repository = "https://helm.plane.so/"
 # chart_name       = "plane-enterprise"

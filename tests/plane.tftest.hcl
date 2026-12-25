@@ -18,7 +18,7 @@ variables {
   tenant_id             = "00000000-0000-0000-0000-000000000001"
   oidc_issuer_url       = "https://eastus2.oic.prod-aks.azure.com/tenant/issuer/"
   domain                = "plane.example.com"
-  plane_version         = "v4.2.0"
+  plane_version         = "v4.3.0"
   chart_version         = "4.1.0"
   pod_cidr              = "192.168.0.0/16"
   enable_components     = { silo = true, drawio = true, pi = false }

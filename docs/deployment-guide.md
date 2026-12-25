@@ -1,7 +1,6 @@
 # Deploying Plane on Azure
 
-> Needs `plane-enterprise` chart 4.1.0 or later and Azure Blob support in Plane (see "Version requirements" in the
-> [README](../README.md#version-requirements)).
+> Needs Plane v4.3.0 or later and the `plane-enterprise` chart 4.1.0 or later (both the defaults).
 
 This guide takes you from an Azure subscription to a running Plane Commercial installation, using the
 `terraform-azure-plane` module. One `terraform apply` creates the network, an AKS cluster, managed data services, Blob
@@ -249,9 +248,9 @@ ends with the settings. Purge protection can't be turned off once a vault has it
 
 ### Plane AI (optional)
 
-Plane AI runs on the same Blob container and in-cluster OpenSearch as Plane, with the `plane_pi` database. It needs Plane
-at a release whose Plane AI supports Azure Blob (the module refuses older ones), search on (`opensearch.enabled`, the default; OpenSearch then gets a 1.5 GB heap and a 3 GiB limit), and two API
-keys: one for chat and a Cohere key for embeddings. The module refuses Plane AI without both.
+Plane AI runs on the same Blob container and in-cluster OpenSearch as Plane, with the `plane_pi` database. It needs
+search on (`opensearch.enabled`, the default; OpenSearch then gets a 1.5 GB heap and a 3 GiB limit) and two API keys:
+one for chat and a Cohere key for embeddings. The module refuses Plane AI without both.
 
 **Choose the chat provider** (`pi.api_keys.chat_provider`). A vendor key gives Plane AI that vendor's models, and it
 picks the default: `openai` (the default), `anthropic`, `xai`, `baseten` or `meta`. Or `custom`: your own model on any
@@ -288,7 +287,6 @@ pi = {
     embedding_key_secret_id = "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault>/secrets/plane-cohere-key"
   }
 }
-# plane_version = "<a release with Plane AI on Azure Blob>" # if the module's default is older
 ```
 
 **Other providers.** For another vendor, store its key instead and set `chat_provider` (`"anthropic"`, `"xai"`,
@@ -629,7 +627,7 @@ reinstall generates new app keys, so talk to Plane support before restoring old 
 | `az keyvault certificate import` fails with `BadParameter: The specified PEM X.509 certificate content is in an unexpected format` | The private key in the PEM file is PKCS#1 (`BEGIN RSA PRIVATE KEY`); Key Vault accepts only PKCS#8 in PEM | Convert it with `openssl pkcs8 -topk8 -nocrypt` and import again (see "Importing a certificate into Key Vault") |
 | `Invalid value for variable "ingress"` | Path A needs exactly one certificate source, or Let's Encrypt was combined with restricted access | Set either `acme_email` or `ingress.tls_certificate_secret_id`; with Let's Encrypt keep the load balancer internet-facing and open |
 | `Invalid value for variable "redis"` | `persistence` is on with `high_availability_enabled = false`: Azure has no persistence without high availability | Keep high availability on, or also set `persistence = false` |
-| `Invalid value for variable "enable_components"`, `"plane_version"` or `"pi"` | `plane_version` is a release without Azure Blob storage; Plane AI is on without search or without both API keys, with a Plane release that doesn't support it, with secrets in two vaults or another subscription, with an unsupported provider or embedding model, or with `custom` settings missing or set for a vendor | Keep `opensearch.enabled`, set both `pi.api_keys` secret IDs in one vault, turn Plane AI off if the release doesn't support it, pick a supported provider and Cohere model, or set `chat_base_url` and `chat_model` only with `chat_provider = "custom"` (section 5) |
+| `Invalid value for variable "enable_components"`, `"plane_version"` or `"pi"` | `plane_version` is older than v4.3.0; Plane AI is on without search or without both API keys, with secrets in two vaults or another subscription, with an unsupported provider or embedding model, or with `custom` settings missing or set for a vendor | Set `plane_version` to v4.3.0 or later, keep `opensearch.enabled`, set both `pi.api_keys` secret IDs in one vault, pick a supported provider and Cohere model, or set `chat_base_url` and `chat_model` only with `chat_provider = "custom"` (section 5) |
 | `Warning: Check block assertion failed` (email certificate) | No email certificate given | Informational: the email service uses a self-signed certificate. Set `email.certificate_secret_id` for a trusted one |
 | `MissingSubscriptionRegistration`, `QuotaExceeded` or `RequestDisallowedByPolicy` | A resource provider isn't registered, a quota is too low, or an Azure Policy assignment blocks a resource | Fix it as in section 2, then apply again |
 | The load balancer has no external IP (`kubectl -n traefik get svc traefik`, `EXTERNAL-IP` pending) | An Azure Policy assignment or quota, or the cluster's identity can't use the IP | `kubectl -n traefik describe svc traefik` shows the reason in its events |

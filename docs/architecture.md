@@ -29,7 +29,7 @@ authenticate with their workload identity (a user-assigned managed identity fede
 ServiceAccount) and hold *Storage Blob Data Contributor* on that container only. Browsers never talk to Blob: Plane
 runs in **storage-proxy mode** (`use_storage_proxy`, which on Azure can only be `true`; the module, the chart and the
 api refuse `false`), so there is no SAS and no CORS, and the account is reached only through its private endpoint. Needs
-Plane's Blob support (see [Version requirements](../README.md#version-requirements)).
+Plane v4.3.0 or later.
 
 **Old versions:** with `storage.versioning_enabled`, a lifecycle policy deletes previous versions 30 days after they
 were created (fixed). Azure counts from when that version was first written, not from when it was replaced, and soft

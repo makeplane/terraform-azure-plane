@@ -35,28 +35,19 @@ variable "deployment_mode" {
 }
 
 variable "plane_version" {
-  description = "Plane release to install (chart planeVersion). Must include Plane's Azure Blob storage backend (see README, \"Version requirements\"). Release tags are checked against the minimum versions; other tags aren't checked. Plane AI (enable_components.pi) also needs Azure Blob support in Plane AI; the module checks it."
+  description = "Plane release to install (chart planeVersion). Needs v4.3.0 or later, the first release with Azure Blob support. Release tags are checked at plan; other tags aren't."
   type        = string
-  default     = "v4.2.0"
+  default     = "v4.3.0"
   nullable    = false
 
-  # Both minimums compare releases (vX.Y.Z) as one number; other tags aren't checked.
   validation {
+    # Releases (vX.Y.Z) compared as one number; other tags aren't checked.
     condition = try(
       sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", var.plane_version) : tonumber(n) * pow(1000, 2 - i)]) >=
-      sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", local.blob_min_plane_version) : tonumber(n) * pow(1000, 2 - i)]),
+      sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", local.min_plane_version) : tonumber(n) * pow(1000, 2 - i)]),
       true
     )
-    error_message = "plane_version ${var.plane_version} has no Azure Blob storage backend, which this module needs (see README, \"Version requirements\")."
-  }
-
-  validation {
-    condition = !var.enable_components.pi || try(
-      sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", var.plane_version) : tonumber(n) * pow(1000, 2 - i)]) >=
-      sum([for i, n in regex("^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)", local.pi_min_plane_version) : tonumber(n) * pow(1000, 2 - i)]),
-      true
-    )
-    error_message = "Plane AI (enable_components.pi) isn't available with plane_version ${var.plane_version}: its Plane AI has no Azure Blob storage support (see README, \"Version requirements\")."
+    error_message = "This module needs Plane ${local.min_plane_version} or later (Azure Blob support), and plane_version is ${var.plane_version}."
   }
 }
 
@@ -100,7 +91,7 @@ variable "acme_server" {
 }
 
 variable "enable_components" {
-  description = "Optional Plane workloads. pi (Plane AI) needs both pi.api_keys secrets, opensearch.enabled and a plane_version with Azure Blob support in Plane AI."
+  description = "Optional Plane workloads. pi (Plane AI) needs both pi.api_keys secrets and opensearch.enabled."
   type = object({
     silo   = optional(bool, true)
     drawio = optional(bool, true)
@@ -509,7 +500,7 @@ variable "opensearch" {
 
 variable "storage" {
   description = <<-EOT
-    Uploads storage: native Azure Blob Storage (needs Plane's Azure Blob support; see README, "Version requirements"). A StorageV2
+    Uploads storage: native Azure Blob Storage (needs Plane v4.3.0 or later). A StorageV2
     account with no shared keys (Entra ID only), reached through a private endpoint; Plane's pods use their workload
     identity, and browsers go through Plane's storage proxy (no SAS, no CORS). With versioning_enabled, previous blob
     versions are deleted 30 days after they were first written, counted from the original write. deletion_protection

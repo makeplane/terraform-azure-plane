@@ -32,9 +32,8 @@ locals {
   # Near the end of the AKS subnet (nodes fill from the start), so it's known before the apply.
   internal_ingress_ip = cidrhost(local.aks_subnet_cidr, -10)
 
-  # Above every Plane release: refuses release tags, which need Azure Blob support in Plane.
-  blob_min_plane_version = "v99.0.0"
-  pi_min_plane_version   = "v99.0.0"
+  # The first Plane release with Azure Blob support, in Plane and in Plane AI.
+  min_plane_version = "v4.3.0"
 
   # Plane AI's Cohere embedding models and their vector dimensions.
   pi_embedding_dimensions = {

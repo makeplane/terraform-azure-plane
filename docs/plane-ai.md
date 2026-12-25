@@ -1,7 +1,6 @@
 # Plane AI
 
-**Plane AI isn't available in this version of the module**, which refuses `enable_components.pi` at plan with a Plane
-release tag. This page describes its settings.
+Needs Plane v4.3.0 or later, as the module itself does.
 
 Off by default. `enable_components = { pi = true }` turns it on, and the module then sets up everything it needs: a
 chat model and semantic search, on the same Blob container (through Plane's Workload Identity: no new role on the
@@ -11,8 +10,6 @@ environment, which the module sets; there is nothing to configure in the admin U
 - **`opensearch.enabled`** (the default): at its first start, Plane AI creates the embedding model in the in-cluster
   OpenSearch (an ML connector to the provider), its pipelines and its indexes. With pi on, the module gives OpenSearch
   a 1.5 GB heap in a 3 GiB memory limit.
-- **`plane_version`**: Azure Blob support in Plane AI (see
-  [Version requirements](../README.md#version-requirements)). This version of the module accepts no release tag for it.
 - **A chat key and a Cohere key.** Both are required: the module refuses Plane AI without them. Embeddings run on
   Cohere (`pi.api_keys.embedding_model`, default `cohere/embed-v4.0`; or another model below). Chat runs on the
   provider in `pi.api_keys.chat_provider` (below).
