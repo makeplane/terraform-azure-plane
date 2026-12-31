@@ -5,5 +5,5 @@ download-external-modules: false
 compact: true
 quiet: true
 skip-check:
-  # Registry sources would be pinned to exact versions, not commit hashes.
+  # Registry sources are pinned by version, not commit hash.
   - CKV_TF_1

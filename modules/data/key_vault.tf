@@ -2,6 +2,8 @@ resource "azurerm_key_vault" "this" {
   # checkov:skip=CKV_AZURE_109:Firewall is an input (key_vault.allowed_ips); RBAC-gated by default.
   # checkov:skip=CKV_AZURE_189:Public by default for Terraform and External Secrets; inputs restrict it.
   # checkov:skip=CKV2_AZURE_32:The private endpoint is an input (key_vault.private_endpoint_enabled).
+  # checkov:skip=CKV_AZURE_42:Purge protection is on by default; checkov can't read optional() defaults.
+  # checkov:skip=CKV_AZURE_110:Purge protection is on by default; checkov can't read optional() defaults.
   name                = local.key_vault_name
   location            = var.location
   resource_group_name = var.resource_group_name
