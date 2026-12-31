@@ -271,10 +271,6 @@ output "dns_records" {
   value = module.plane.dns_records
 }
 
-output "plane_helm_values" {
-  value = module.plane.plane_helm_values
-}
-
 output "nat_public_ip" {
   value = module.plane.nat_public_ip
 }
@@ -487,11 +483,10 @@ from Key Vault.
 3. **Generate Plane's routes** for your controller from the exact values this installation uses:
    ```bash
    helm repo add plane https://helm.plane.so/
-   terraform output -raw plane_helm_values > plane-values.yaml
+   helm get values plane -n plane -o yaml > plane-values.yaml
    ```
    Then run the command for your controller. Use the chart version this installation uses (`chart_version` in
-   [Inputs and outputs](inputs-outputs.md), or your override). If you set `plane_values`, save it to a file and add it
-   as a second `-f`.
+   [Inputs and outputs](inputs-outputs.md), or your override).
 
    **Traefik:**
    ```bash

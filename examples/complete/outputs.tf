@@ -23,11 +23,6 @@ output "dns_records" {
   value       = module.plane.dns_records
 }
 
-output "plane_helm_values" {
-  description = "Chart values the module generated (YAML, no secret values)."
-  value       = module.plane.plane_helm_values
-}
-
 output "resource_group_name" {
   description = "Resource group holding the deployment."
   value       = module.plane.resource_group_name
