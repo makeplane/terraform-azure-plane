@@ -37,7 +37,7 @@ provider "helm" {
 
 module "plane" {
   source  = "makeplane/plane/azure"
-  version = "1.0.0-rc.1" # a release candidate needs its exact version
+  version = "~> 1.0"
 
   name       = "plane"
   domain     = "plane.example.com" # can't change after the install

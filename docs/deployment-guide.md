@@ -71,7 +71,7 @@ is 20 MiB by default: raise it with `ingress.traefik.maxRequestBodyBytes` in `pl
   Vault Secrets User* on the module's vault and on the individual secrets you name.
 - Passwords and keys are generated for you, and kept in Key Vault and the Terraform state.
 
-Every size above can be changed in `terraform.tfvars`; the RabbitMQ and OpenSearch disk sizes only before the first
+Every size above can be changed in the module's settings; the RabbitMQ and OpenSearch disk sizes only before the first
 install (section 10 explains how to grow those disks later). For costs, enter these sizes in the Azure pricing
 calculator for your region.
 
@@ -147,7 +147,7 @@ az keyvault certificate import --vault-name <vault> --name plane-web --file full
 rm key-pkcs8.pem fullchain-and-key.pem
 ```
 
-Refer to it in `terraform.tfvars` by its **versionless resource ID**, which the module checks at plan
+Refer to it in the module's settings by its **versionless resource ID**, which the module checks at plan
 (`az keyvault certificate show` prints a versioned URL, which is not this form):
 
 ```
@@ -184,50 +184,145 @@ deploys into, so it survives removing the installation.
 ## 5. Configure
 
 Sign in with the Azure CLI, which Terraform and kubelogin both use (for a pipeline, change kubelogin's `--login` argument
-in the `helm` provider block in `main.tf`). Get the module at a release from the Registry page or the repository's tags,
-and create your backend and settings files. Set your state storage account in `backend.hcl`.
+in the `helm` provider block below):
 
 ```bash
 az login
 az account set --subscription <subscription-id>
+```
+
+Create an empty directory for your configuration and keep it in version control. It holds two files.
+
+**1. `backend.hcl`** points Terraform at your state storage account:
+
+```hcl
+resource_group_name  = "<state-rg>"
+storage_account_name = "<statestorage>"
+container_name       = "tfstate"
+key                  = "plane/terraform.tfstate"
+use_azuread_auth     = true
+```
+
+**2. `main.tf`** calls the module from the Terraform Registry. Set the required values and the lines for your path:
+
+```hcl
+terraform {
+  required_version = ">= 1.10"
+  backend "azurerm" {}
+}
+
+provider "azurerm" {
+  subscription_id     = "00000000-0000-0000-0000-000000000000"
+  storage_use_azuread = true # the uploads account has no shared keys
+
+  features {
+    key_vault {
+      # Purge protection forbids purging the module's vault.
+      purge_soft_delete_on_destroy          = false
+      purge_soft_deleted_secrets_on_destroy = false
+    }
+  }
+}
+
+provider "helm" {
+  kubernetes = {
+    host                   = module.plane.cluster_endpoint
+    cluster_ca_certificate = base64decode(module.plane.cluster_certificate_authority_data)
+    exec = {
+      api_version = "client.authentication.k8s.io/v1beta1"
+      command     = "kubelogin"
+      # The AKS server app ID, the same for every cluster.
+      args = ["get-token", "--login", "azurecli", "--server-id", "6dae42f8-4368-4678-94ff-3960e28e3630"]
+    }
+  }
+}
+
+module "plane" {
+  source  = "makeplane/plane/azure"
+  version = "1.0.0" # the exact release you install
+
+  location = "eastus2"
+  name     = "plane"             # prefix for all resources, 3–20 characters; never change it
+  domain   = "plane.example.com" # never change it
+
+  # Who can reach the AKS API (Terraform needs it during the apply). Use your network's ranges; the module adds the
+  # cluster's NAT egress IP itself.
+  api_server_authorized_ip_ranges = ["203.0.113.0/24"]
+
+  # Path A.1: Let's Encrypt
+  ingress    = { mode = "automated" }
+  acme_email = "ops@example.com" # Let's Encrypt account email, for expiry notices
+
+  # Path A.2: your certificate (instead of the A.1 lines)
+  # ingress = { mode = "automated", tls_certificate_secret_id = "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault>/certificates/plane-web" }
+
+  # Path B: bring your own ingress. Remove the A.1 lines.
+
+  # Optional: your email certificate (any path)
+  # email = { certificate_secret_id = "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault>/certificates/plane-mail" }
+}
+
+# The next steps in this guide read these.
+output "configure_kubectl" {
+  value = module.plane.configure_kubectl
+}
+
+output "dns_records" {
+  value = module.plane.dns_records
+}
+
+output "plane_helm_values" {
+  value = module.plane.plane_helm_values
+}
+
+output "nat_public_ip" {
+  value = module.plane.nat_public_ip
+}
+
+output "key_vault_uri" {
+  value = module.plane.key_vault_uri
+}
+
+output "postgres_endpoint" {
+  value = module.plane.postgres_endpoint
+}
+
+output "storage_account_name" {
+  value = module.plane.storage_account_name
+}
+```
+
+**Pin an exact version in production.** Terraform's lock file records provider versions, not module versions. With a
+range such as `~> 1.0`, a fresh `terraform init` (in CI, for example) can pick up a newer 1.x release, and a newer module
+release can also upgrade Plane. With an exact version, you choose when to upgrade ([section 10](#10-day-2-operations)).
+
+Every setting in this guide is an input of the `module "plane"` block. [Inputs and outputs](inputs-outputs.md) lists them
+all with their defaults.
+
+### Alternative: use the repository
+
+If you want every input ready to uncomment, clone the repository at a release and work in the complete example:
+
+```bash
 git clone https://github.com/makeplane/terraform-azure-plane.git
 cd terraform-azure-plane
-git checkout <release-tag>   # for example v1.0.0-rc.1
+git checkout <release-tag>   # for example v1.0.0
 cd examples/complete
 cp backend.hcl.example backend.hcl
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-To call the module from your own configuration instead, use `source = "makeplane/plane/azure"` with a `version`, or
+Set your state storage account in `backend.hcl`, and everything else in `terraform.tfvars`: the settings have the same
+names as in the module block, plus `subscription_id`. The outputs above are already there. The example calls the module
+from the Registry too: pin its `version` in `main.tf`.
+
+**If you can't use the Registry,** set `source = "../../"` in the example's `main.tf` and remove `version`: it then uses
+the release you checked out. In your own configuration, use the Git source, also without `version`:
 `source = "git::https://github.com/makeplane/terraform-azure-plane.git?ref=<release-tag>"`.
 
-`terraform.tfvars` is the only file you edit. `terraform.tfvars.example` lists every setting with its default. Set the
-required values and the block for your path:
+### Common optional settings
 
-```hcl
-subscription_id = "00000000-0000-0000-0000-000000000000"
-location        = "eastus2"
-name            = "plane"             # prefix for all resources, 3–20 characters; never change it
-domain          = "plane.example.com" # never change it
-
-# Who can reach the AKS API (Terraform needs it during the apply). Use your network's ranges; the module adds the
-# cluster's NAT egress IP itself.
-api_server_authorized_ip_ranges = ["203.0.113.0/24"]
-
-# Path A.1: Let's Encrypt
-ingress    = { mode = "automated" }
-acme_email = "ops@example.com" # Let's Encrypt account email, for expiry notices
-
-# Path A.2: your certificate (instead of the A.1 lines)
-# ingress = { mode = "automated", tls_certificate_secret_id = "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault>/certificates/plane-web" }
-
-# Path B: bring your own ingress. Set nothing here.
-
-# Optional: your email certificate (any path)
-# email = { certificate_secret_id = "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<vault>/certificates/plane-mail" }
-```
-
-**Common optional settings.** For objects, set only the fields you change.
+For objects, set only the fields you change.
 
 | Setting | Example | Effect |
 |---|---|---|
@@ -243,8 +338,9 @@ acme_email = "ops@example.com" # Let's Encrypt account email, for expiry notices
 | Existing resource group | `resource_group = { create = false, name = "my-rg" }` | Deploys into your resource group, which must be empty |
 | Key Vault firewall | `key_vault = { allowed_ips = ["203.0.113.10"] }` | Include the address Terraform runs from. The cluster's egress IP is added for you |
 
-**For a test install you will destroy**, turn off the protections before the first apply: `terraform.tfvars.example`
-ends with the settings. Purge protection can't be turned off once a vault has it.
+**For a test install you will destroy**, turn off the protections before the first apply:
+[`terraform.tfvars.example`](../examples/complete/terraform.tfvars.example) ends with the settings. Purge protection
+can't be turned off once a vault has it.
 
 ### Plane AI (optional)
 
@@ -269,7 +365,7 @@ az keyvault secret set --vault-name <vault> --name plane-openai-key --value "$OP
 az keyvault secret set --vault-name <vault> --name plane-cohere-key --value "$COHERE_API_KEY"
 ```
 
-The keys never appear in `terraform.tfvars`, the Terraform state or Helm values. External Secrets gets read access to
+The keys never appear in your configuration, the Terraform state or Helm values. External Secrets gets read access to
 those secrets only, and copies them into the cluster.
 
 If the vault has a firewall, allow the cluster's egress IP. It doesn't exist before the first apply, so run
@@ -277,7 +373,7 @@ If the vault has a firewall, allow the cluster's egress IP. It doesn't exist bef
 `az network public-ip show --resource-group <name>-rg --name <name>-nat-pip --query ipAddress -o tsv`, allow it, then
 continue.
 
-**2. Turn Plane AI on** in `terraform.tfvars`, with each secret's versionless resource ID:
+**2. Turn Plane AI on** in the module's settings, with each secret's versionless resource ID:
 
 ```hcl
 enable_components = { pi = true }
@@ -394,8 +490,8 @@ from Key Vault.
    terraform output -raw plane_helm_values > plane-values.yaml
    ```
    Then run the command for your controller. Use the chart version this installation uses (`chart_version` in
-   `terraform.tfvars.example`, or your override). If you set `plane_values`, save it to a file and add it as a second
-   `-f`.
+   [Inputs and outputs](inputs-outputs.md), or your override). If you set `plane_values`, save it to a file and add it
+   as a second `-f`.
 
    **Traefik:**
    ```bash
@@ -441,13 +537,13 @@ load balancer accepts mail from any sender on ports 25, 465 and 587, as a mail s
 
 ## 10. Day-2 operations
 
-Always change the installation through `terraform.tfvars`, then `terraform plan` and `terraform apply`. Review the plan
+Always change the installation through the module's settings, then `terraform plan` and `terraform apply`. Review the plan
 before applying. To use kubectl from a new machine, run `eval "$(terraform output -raw configure_kubectl)"`. To give
 someone else access, add their object ID to `cluster_admin_object_ids`.
 
 | Task | How |
 |---|---|
-| Upgrade Plane | Set the new module `version` (or check out the new release tag if you use this example directly), then run `terraform init -upgrade`, plan and apply. Read the release notes first. Migrations and search indexes run automatically. To pick a version yourself, set `plane_version` and `chart_version`. Path B: regenerate and re-apply your routes. |
+| Upgrade Plane | Set the new module `version` (or check out the new release tag if you work in the clone), then run `terraform init -upgrade`, plan and apply. Read the release notes first. Migrations and search indexes run automatically. To pick a version yourself, set `plane_version` and `chart_version`. Path B: regenerate and re-apply your routes. |
 | More capacity | Raise the node limit (`node_pool = { max_count = 6 }`); the cluster autoscaler adds nodes when pods need room. Add Plane replicas through `plane_values`, for example `plane_values = "services: { api: { replicas: 4 }, worker: { replicas: 4 } }"`. All file traffic passes through the api, so scale it with your uploads and downloads. |
 | Kubernetes upgrades | AKS applies patch versions and node images automatically; the module sets no maintenance window. For a new minor version, check `az aks get-versions --location <region>`, raise `kubernetes_version` one minor at a time, then plan and apply. Plane's api, worker, web and live run two replicas and stay up; RabbitMQ and OpenSearch restart briefly when their node is replaced. |
 | Renew your certificate (A.2, email) | Import a new version under the same name: `az keyvault certificate import --vault-name <vault> --name plane-web --file fullchain-and-key.pem`. Plane picks it up within an hour. Path A.1 renews automatically. |
@@ -588,7 +684,7 @@ PostgreSQL Flexible Server has no setting that takes one when the server is dele
 4. **Path B only:** delete your routes and your ingress controller first, so its load balancer is removed
    (`kubectl -n plane delete -f plane-routes.yaml`, then uninstall the controller), and delete any public IP you created
    for it. Anything left in the resource group stops the destroy.
-5. **Lift the delete locks.** PostgreSQL and the storage account each carry a `CanNotDelete` lock. In `terraform.tfvars`,
+5. **Lift the delete locks.** PostgreSQL and the storage account each carry a `CanNotDelete` lock. In the module's settings,
    keeping your other settings for these objects:
    ```hcl
    postgres = { deletion_protection = false }
@@ -620,7 +716,7 @@ reinstall generates new app keys, so talk to Plane support before restoring old 
 | `helm_release` fails with `Forbidden` or a 403 from the cluster during the apply | Azure RBAC hasn't reached the API server. The module waits 2 minutes after granting cluster admin, which may not be enough | Wait a few minutes and apply again |
 | `terraform plan` fails with `Resource postcondition failed` on `data.local_command.kubelogin`: `kubelogin isn't on PATH` | kubelogin isn't installed, or isn't on the `PATH` of the shell running Terraform. The plan stops here so the Helm releases aren't read without it | Install it (`az aks install-cli`), check `kubelogin --version` in the same shell, run `az login`, and plan again |
 | Helm can't get a token | Your `az login` expired | `az login`, then plan again |
-| Terraform or kubectl can't reach the cluster | Your IP isn't in `api_server_authorized_ip_ranges` | Add your network's range. If Terraform can't reach the API to refresh, add it with `az aks update --api-server-authorized-ip-ranges` first, then match it in `terraform.tfvars` |
+| Terraform or kubectl can't reach the cluster | Your IP isn't in `api_server_authorized_ip_ranges` | Add your network's range. If Terraform can't reach the API to refresh, add it with `az aks update --api-server-authorized-ip-ranges` first, then match it in the module's settings |
 | An ExternalSecret isn't `SecretSynced` | External Secrets' workload identity can't read the vault yet, the vault's firewall blocks it, or a secret is missing | `kubectl -n plane describe externalsecret <name>` and `kubectl -n external-secrets logs deploy/external-secrets`. Right after the first apply, roles and the federated credential can take a few minutes to work: the error clears on its own |
 | Plane AI keys don't sync (`plane-ai-providers` isn't `SecretSynced`) | A secret is missing or misnamed in your vault, the vault isn't in RBAC mode, or its firewall doesn't allow the cluster's egress IP | `kubectl -n plane describe externalsecret plane-ai-providers` and `kubectl -n plane describe secretstore key-vault-<vault>`. Allow `terraform output nat_public_ip` on the vault |
 | `ForbiddenByFirewall` from Key Vault during the apply | `key_vault.allowed_ips` is set without the address Terraform runs from | Add that address to `allowed_ips` |
