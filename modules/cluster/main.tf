@@ -39,6 +39,7 @@ resource "azurerm_kubernetes_cluster" "this" {
   # checkov:skip=CKV_AZURE_172:External Secrets syncs Key Vault, not the Secrets Store CSI driver.
   # checkov:skip=CKV_AZURE_232:One node pool runs system and Plane pods.
   # checkov:skip=CKV_AZURE_168:Azure CNI Overlay defaults to 250 pods per node.
+  # checkov:skip=CKV_AZURE_170:The Standard tier is the default; checkov can't read optional() defaults.
   name                = var.name
   location            = var.location
   resource_group_name = var.resource_group_name
