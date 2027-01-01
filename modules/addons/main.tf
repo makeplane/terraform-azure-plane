@@ -58,6 +58,8 @@ data "local_command" "kubelogin" {
 }
 
 # Every release waits for the cluster, and for the kubelogin check, through this gate.
+# They install one at a time (Reloader, External Secrets, cert-manager, Traefik), so a new cluster's
+# API server doesn't get all their CRDs at once.
 resource "terraform_data" "cluster_ready" {
   input = var.cluster_ready
 
@@ -91,7 +93,7 @@ resource "helm_release" "external_secrets" {
   })]
 
   depends_on = [
-    terraform_data.cluster_ready,
+    helm_release.reloader,
     azurerm_federated_identity_credential.external_secrets,
     azurerm_role_assignment.external_secrets_key_vault,
     azurerm_role_assignment.external_secrets_certificates,
@@ -117,7 +119,7 @@ resource "helm_release" "cert_manager" {
     }
   })]
 
-  depends_on = [terraform_data.cluster_ready]
+  depends_on = [helm_release.external_secrets]
 }
 
 resource "helm_release" "reloader" {
@@ -198,5 +200,5 @@ resource "helm_release" "traefik" {
     extraObjects = [local.client_ip_headers_middleware]
   })]
 
-  depends_on = [terraform_data.cluster_ready]
+  depends_on = [helm_release.cert_manager]
 }
